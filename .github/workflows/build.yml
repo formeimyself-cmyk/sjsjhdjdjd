@@ -1,0 +1,24 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Unpack project
+        run: unzip -o skineditor.zip
+      - name: Bundle libraries for offline use
+        run: |
+          npm pack jszip@3.10.1 pako@2.1.0
+          mkdir j p && tar -xzf jszip-3.10.1.tgz -C j && tar -xzf pako-2.1.0.tgz -C p
+          cp j/package/dist/jszip.min.js p/package/dist/pako.min.js app/src/main/assets/
+      - run: gradle assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk SkinEditor.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkinEditor
+          path: SkinEditor.apk
